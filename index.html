@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Register & Discussion Board</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f0f4f8;
+      margin: 0;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 700px;
+      margin: auto;
+      background: #fff;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+
+    h2, h3 {
+      text-align: center;
+      color: #222;
+      margin-bottom: 20px;
+    }
+
+    h3 {
+      background: linear-gradient(90deg, #007bff, #28a745);
+      color: white;
+      padding: 10px;
+      border-radius: 10px;
+      margin-top: 40px;
+    }
+
+    label {
+      display: block;
+      margin-top: 15px;
+      font-weight: 600;
+      color: #555;
+    }
+
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 12px;
+      margin-top: 5px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      box-sizing: border-box;
+      font-size: 14px;
+    }
+
+    .toggle-container {
+      margin: 12px 0;
+      font-size: 14px;
+    }
+
+    button {
+      margin: 12px 8px 0 0;
+      padding: 12px 22px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+
+    .register-btn { background: #28a745; color: #fff; }
+    .login-btn { background: #007bff; color: #fff; }
+    .cancel-btn { background: #dc3545; color: #fff; }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+    }
+
+    .message {
+      margin-top: 15px;
+      padding: 12px;
+      border-radius: 8px;
+      display: none;
+      font-weight: 500;
+    }
+
+    .message.show { display: block; }
+    .message.success { background: #d4edda; color: #155724; }
+    .message.error { background: #f8d7da; color: #721c24; }
+
+    #discussionBoard {
+      margin-top: 35px;
+    }
+
+    .entry {
+      background: #ffffff;
+      padding: 15px 20px;
+      margin-bottom: 15px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+
+    .vote-section {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .vote-section label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-weight: 500;
+      color: #555;
+    }
+
+    .vote-count {
+      font-weight: bold;
+      min-width: 30px;
+      text-align: center;
+      color: #333;
+    }
+
+    .vote-badge {
+      background: #f1f3f6;
+      padding: 2px 8px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #007bff;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Register</h2>
+    <form id="registerForm">
+      <label for="username">Username</label>
+      <input type="text" id="username" placeholder="Enter username">
+
+      <label for="password">Password</label>
+      <input type="password" id="password" placeholder="Enter password">
+
+      <div class="toggle-container">
+        <input type="checkbox" onclick="togglePassword()"> Show Password
+      </div>
+      <small id="strengthMsg"></small>
+
+      <button type="submit" class="register-btn">Register</button>
+      <button type="button" class="login-btn" onclick="handleLogin()">Login</button>
+      <button type="reset" class="cancel-btn">Cancel</button>
+
+      <div class="message" id="message"></div>
+    </form>
+
+    <div id="discussionBoard">
+      <h3>Discussion Board</h3>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById("registerForm");
+    const username = document.getElementById("username");
+    const password = document.getElementById("password");
+    const message = document.getElementById("message");
+    const strengthMsg = document.getElementById("strengthMsg");
+    const discussionBoard = document.getElementById("discussionBoard");
+
+    window.onload = function () {
+      username.value = localStorage.getItem("username") || "";
+      const samplePosts = [
+        "What do you think about e-Transfer apps?",
+        "React.js is great for building reusable components!",
+        "Hello guys, I am Jay!",
+        "Hello guys, I am coding!"
+      ];
+      samplePosts.forEach(post => createEntry(post));
+    };
+
+    password.oninput = function () {
+      const val = password.value;
+      if (val.length < 6) {
+        strengthMsg.textContent = "Weak";
+        strengthMsg.style.color = "red";
+      } else if (val.match(/[A-Z]/) && val.match(/[0-9]/)) {
+        strengthMsg.textContent = "Strong";
+        strengthMsg.style.color = "green";
+      } else {
+        strengthMsg.textContent = "Medium";
+        strengthMsg.style.color = "orange";
+      }
+    };
+
+    function togglePassword() {
+      password.type = password.type === "password" ? "text" : "password";
+    }
+
+    form.onsubmit = async function (event) {
+      event.preventDefault();
+      message.classList.remove("show");
+
+      if (!username.value || !password.value) {
+        showMessage("Please fill out all fields.", "error");
+        return;
+      }
+
+      try {
+        const response = await fetch('http://localhost:3000/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: username.value, password: password.value }),
+        });
+
+        const data = await response.json();
+        if (response.ok) {
+          localStorage.setItem("username", username.value);
+          showMessage(data.message, "success");
+        } else {
+          showMessage(data.message, "error");
+        }
+      } catch {
+        showMessage("An error occurred. Please try again.", "error");
+      }
+    };
+
+    async function handleLogin() {
+      if (!username.value || !password.value) {
+        showMessage("Please fill out all fields.", "error");
+        return;
+      }
+
+      try {
+        const response = await fetch('http://localhost:3000/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: username.value, password: password.value }),
+        });
+
+        const data = await response.json();
+        if (response.ok) {
+          localStorage.setItem("token", data.token);
+          showMessage("Login successful", "success");
+          setTimeout(() => window.location.href = "dashboard.html", 1500);
+        } else {
+          showMessage(data.message, "error");
+        }
+      } catch {
+        showMessage("An error occurred. Please try again.", "error");
+      }
+    }
+
+    function showMessage(text, type) {
+      message.textContent = text;
+      message.className = `message ${type} show`;
+    }
+
+    function createEntry(content) {
+      const entry = document.createElement("div");
+      entry.className = "entry";
+
+      const text = document.createElement("p");
+      text.textContent = content;
+
+      const voteContainer = document.createElement("div");
+      voteContainer.className = "vote-section";
+
+      const likeLabel = document.createElement("label");
+      const likeRadio = document.createElement("input");
+      likeRadio.type = "radio";
+      likeRadio.name = `vote-${content}`;
+      likeLabel.appendChild(likeRadio);
+      likeLabel.append(" 👍 ");
+
+      const dislikeLabel = document.createElement("label");
+      const dislikeRadio = document.createElement("input");
+      dislikeRadio.type = "radio";
+      dislikeRadio.name = `vote-${content}`;
+      dislikeLabel.appendChild(dislikeRadio);
+      dislikeLabel.append(" 👎 ");
+
+      const likeCount = document.createElement("span");
+      likeCount.className = "vote-badge";
+      likeCount.textContent = "0";
+
+      const dislikeCount = document.createElement("span");
+      dislikeCount.className = "vote-badge";
+      dislikeCount.textContent = "0";
+
+      let countLike = 0;
+      let countDislike = 0;
+
+      likeRadio.onclick = () => {
+        if (!likeRadio.checked) return;
+        countLike++;
+        if (dislikeRadio.checked) { countDislike--; dislikeRadio.checked = false; }
+        likeCount.textContent = countLike;
+        dislikeCount.textContent = countDislike;
+      };
+
+      dislikeRadio.onclick = () => {
+        if (!dislikeRadio.checked) return;
+        countDislike++;
+        if (likeRadio.checked) { countLike--; likeRadio.checked = false; }
+        likeCount.textContent = countLike;
+        dislikeCount.textContent = countDislike;
+      };
+
+      voteContainer.appendChild(likeLabel);
+      voteContainer.appendChild(likeCount);
+      voteContainer.appendChild(dislikeLabel);
+      voteContainer.appendChild(dislikeCount);
+
+      entry.appendChild(text);
+      entry.appendChild(voteContainer);
+      discussionBoard.appendChild(entry);
+    }
+  </script>
+</body>
+</html>
